@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.streamcontroller.tablet'
+    compileSdk 33
+
+    // One fixed signing key (app/debug.keystore) for every build. Without it each GitHub build gets a new random
+    // key, and Android 4.4 refuses to install it over the earlier copy ("App not installed").
+    // v1 (JAR) signing is forced on: Android 4.4 cannot read v2-only signatures.
+    signingConfigs {
+        debug {
+            if (file('debug.keystore').exists()) {      // if the file was not uploaded, Android's own debug key is used
+                storeFile file('debug.keystore')
+                storeType 'pkcs12'
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+            enableV1Signing true
+            enableV2Signing true
+        }
+    }
+
+    defaultConfig {
+        applicationId "com.streamcontroller.tablet"
+        minSdk 19
+        targetSdk 33
+        versionCode 3
+        versionName "1.2"
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+// The launcher icon is stored as text (icon.b64) so it can be pasted into GitHub's web editor.
+// This task turns it back into a PNG before every build.
+def iconDir = "$buildDir/generated/iconres"
+tasks.register('genIcon') {
+    def src = file('icon.b64')
+    def out = file("$iconDir/mipmap-xxxhdpi/ic_launcher.png")
+    inputs.file(src)
+    outputs.file(out)
+    doLast {
+        out.parentFile.mkdirs()
+        out.bytes = src.text.replaceAll('\\s', '').decodeBase64()
+    }
+}
+android.sourceSets.main.res.srcDir iconDir
+tasks.named('preBuild') { dependsOn 'genIcon' }
